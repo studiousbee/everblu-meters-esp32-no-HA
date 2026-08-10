@@ -266,14 +266,6 @@ bool MeterReader::shouldPerformScheduledRead()
     if (m_readingInProgress)
         return false;
 
-#ifdef USE_ESPHOME
-    // In ESPHome builds, avoid scheduled reads until HA API is connected
-    if (!m_haConnected)
-    {
-        return false;
-    }
-#endif
-
     // Don't trigger if time not synchronized
     if (!m_timeProvider->isTimeSynced())
     {
