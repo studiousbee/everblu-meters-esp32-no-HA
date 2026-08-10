@@ -181,15 +181,22 @@ void EverbluMeterComponent::setup() {
   this->spi_probe_ran_ = true;
   this->spi_link_ok_ = cc1101_probe_spi_link(&this->spi_partnum_, &this->spi_version_);
 
-  // Create meter reader with all adapters (but don't initialize yet)
-  this->meter_reader_ = new MeterReader(this->config_provider_, this->time_provider_, this->data_publisher_);
+// Create and initialize meter reader immediately.
+// This allows the ESP32 to operate autonomously without Home Assistant.
+this->meter_reader_ = new MeterReader(this->config_provider_, this->time_provider_, this->data_publisher_);
 
-  // Publish static configuration and clean initial states at boot so consumers
-  // (display lambdas, automations, other components) never read uninitialised
-  // sensor values before the meter reader is initialised / the first read (issue #69).
-  this->publish_boot_states();
+this->apply_radio_context();
+this->meter_reader_->begin();
 
-  ESP_LOGCONFIG(TAG, "Setup complete; meter init deferred until connected");
+// Set adaptive frequency tracking threshold
+FrequencyManager::setAdaptiveThreshold(this->adaptive_threshold_);
+
+this->meter_initialized_ = true;
+
+// Publish static configuration and initial states
+this->publish_boot_states();
+
+ESP_LOGCONFIG(TAG, "Setup complete; meter reader initialized autonomously");
 }
 
 void EverbluMeterComponent::publish_boot_states() {
